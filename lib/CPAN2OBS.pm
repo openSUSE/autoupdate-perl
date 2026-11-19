@@ -832,6 +832,7 @@ sub osc_update_dist_perl {
         $cmd = "git-obs pr create --title 'WIP: $msg' --target-branch main --description='$desc'";
         debug("CMD $cmd");
         my $out = qx{$cmd 2>&1};
+        debug($out);
         if ($?) {
             if ($out =~ m/pull request already exists/) {
                 # ok, nothing to do
