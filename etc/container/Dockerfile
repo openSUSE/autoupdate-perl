@@ -41,6 +41,7 @@ RUN zypper install -y -C \
         'perl(YAML::XS)' \
         'perl(XML::Simple)' \
         'perl(LWP::Protocol::https)' \
+        'perl(CPAN::Changes)' \
    && zypper clean
 
 RUN groupadd cpan \
