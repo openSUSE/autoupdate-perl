@@ -817,28 +817,73 @@ sub osc_update_dist_perl {
     if ($gitea) {
         my $version_normal = eval { version->parse($version || 0) }->normal;
         my $msg = "Automatic update to $tar";
-        my $desc = 'Check [the update process docs](https://src.opensuse.org/tinita/perl-update-process)';
+        my $title = "WIP: $msg";
+        my $doclink = 'Check [the update process docs](https://src.opensuse.org/tinita/perl-update-process)';
+        my $desc = $msg;
         if ($hints) {
             # Format hints as tasks
             $hints =~ s/^/- \[ \] /mg;
             $desc .= "\n\nHints:\n$hints";
         }
+        # commit
         my $cmd = "git commit -m'$msg'";
         debug("CMD $cmd");
         system $cmd and die "Error executig '$cmd': $?";
+
+        # push
         $cmd = "git push --force -u origin autoupdate";
         debug("CMD $cmd");
         system $cmd and die "Error executig '$cmd': $?";
-        $cmd = "git-obs pr create --title 'WIP: $msg' --target-branch main --description='$desc'";
+
+        # check for existing PR
+        my $api_url = 'https://src.opensuse.org/api/v1/repos';
+        $cmd = qq{curl -sS '$api_url/perl/$pkg/pulls?state=open&poster=$user'};
         debug("CMD $cmd");
         my $out = qx{$cmd 2>&1};
-        debug($out);
-        if ($?) {
-            if ($out =~ m/pull request already exists/) {
-                # ok, nothing to do
+        my $prs = eval { decode_json $out };
+        if ($@) {
+            die "Could not parse JSON: >>$out<<";
+        }
+        if (ref $prs ne 'ARRAY') {
+            die "JSON not as expected. cmd '$cmd' ($out)";
+        }
+        my ($exists) = grep { $_->{head}->{ref} eq 'autoupdate' } @$prs;
+        if ($exists) {
+            # update
+            my $num = $exists->{number};
+            $cmd = qq{curl -sS '$api_url/perl/$pkg/pulls/$num'};
+            $out = qx{$cmd 2>&1};
+            my $pr = eval { decode_json $out };
+            if ($@) {
+                die "Could not parse JSON: >>$out<<";
             }
-            else {
+            my $body = $pr->{body};
+            $body .= "\n\n---\n$desc";
+            $body =~ s/'/'\\''/g;
+            $cmd = qq{git-obs pr set --title '$title' --description='$body' 'perl/$pkg#$num'};
+            debug("CMD $cmd");
+            $out = qx{$cmd 2>&1};
+            debug($out);
+            if ($?) {
                 die "Error executig '$cmd': $?\n$out";
+            }
+        }
+        else {
+            $desc = "$doclink\n$desc";
+            # create
+            $desc =~ s/'/'\\''/g;
+            $cmd = "git-obs pr create --title '$title' --target-branch main --description='$desc'";
+            debug("CMD $cmd");
+            $out = qx{$cmd 2>&1};
+            debug($out);
+            if ($?) {
+                if ($out =~ m/pull request already exists/) {
+                    # ok, nothing to do
+                    # should not happen because of the previous check though
+                }
+                else {
+                    die "Error executig '$cmd': $?\n$out";
+                }
             }
         }
     }
