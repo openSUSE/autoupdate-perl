@@ -23,6 +23,7 @@ my @skip = qw/
     Acme-DependOnEverything
     Acme-Shining
     Barcode-Code128
+    Image-ExifTool
     MARC-Lint
     Nagios-Plugin
     Unix-Mknod
