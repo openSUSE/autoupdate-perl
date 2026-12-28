@@ -13,7 +13,7 @@ jobs:
       image: registry.opensuse.org/home/tinita/cpanspec/container/containers/opensuse/autoupdate-perl
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Run tests
       run: |
         perl -I lib -c bin/update

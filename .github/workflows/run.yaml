@@ -39,7 +39,7 @@ jobs:
     - run: |
         git config --global --add safe.directory '*'
 
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - run: |
         git clone ${{ inputs.repo }} -b ${{ inputs.branch }}
@@ -107,7 +107,7 @@ jobs:
         ls -lrt ~/obs-mirror
         ls -lrt ~/obs-mirror/status
 
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: ${{ always() }}
       with:
         name: obs-mirror
